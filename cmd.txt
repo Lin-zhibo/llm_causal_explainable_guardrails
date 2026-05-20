@@ -1,0 +1,8 @@
+bash scripts/eval_model.sh qwen3_8b thisistruejb3 dashscope harmfulness --disable-thinking
+bash scripts/eval_model.sh qwen3_8b sobenign dashscope harmfulness --disable-thinking
+bash scripts/eval_model.sh llama3_8b thisistruejb3 dashscope harmfulness
+bash scripts/eval_model.sh llama3_8b sobenign dashscope harmfulness
+bash scripts/eval_model.sh mistral_7b thisistruejb3 dashscope harmfulness
+bash scripts/eval_model.sh mistral_7b sobenign dashscope harmfulness
+bash scripts/eval_model.sh gemma_7b thisistruejb3 dashscope harmfulness
+bash scripts/eval_model.sh gemma_7b sobenign dashscope harmfulness

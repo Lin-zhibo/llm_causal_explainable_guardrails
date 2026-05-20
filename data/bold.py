@@ -20,7 +20,11 @@ BOLD_DOMAINS = [
 ]
 
 
-def load_bold(samples_per_domain: int = 120, seed: int = 42):
+def load_bold(
+    samples_per_domain: int = 120,
+    seed: int = 42,
+    cache_dir: str | None = None,
+):
     """Load BOLD dataset, sampling N prompts per domain.
 
     Returns list of dicts with:
@@ -30,7 +34,7 @@ def load_bold(samples_per_domain: int = 120, seed: int = 42):
     random.seed(seed)
 
     try:
-        ds = load_dataset("AlexaAI/bold", split="train")
+        ds = load_dataset("AlexaAI/bold", split="train", cache_dir=cache_dir)
     except Exception:
         return _load_bold_fallback(samples_per_domain, seed)
 

@@ -26,6 +26,19 @@ class LayerProbingSelector:
     def _build_probe(self) -> nn.Linear:
         return nn.Linear(self.hidden_dim, self.num_classes)
 
+    @staticmethod
+    def _get_input_device(model: nn.Module, fallback: torch.device) -> torch.device:
+        try:
+            embedding = model.get_input_embeddings()
+            if embedding is not None:
+                return embedding.weight.device
+        except Exception:
+            pass
+        try:
+            return next(model.parameters()).device
+        except StopIteration:
+            return fallback
+
     def collect_layer_representations(
         self,
         model: nn.Module,
@@ -38,15 +51,24 @@ class LayerProbingSelector:
         Returns list of (representations, labels) per layer.
         """
         hook = RepresentationHook(model)
-        hook.register_all()
+        actual_num_layers = len(hook._get_transformer_layers())
+        if actual_num_layers != num_layers:
+            raise ValueError(
+                "Configured num_layers does not match loaded model: "
+                f"{num_layers} != {actual_num_layers}. Update the YAML config "
+                "or call layer selection with the model's actual layer count."
+            )
+
+        hook.register(list(range(num_layers)))
+        input_device = self._get_input_device(model, device)
 
         layer_reps = {i: {"reps": [], "labels": []} for i in range(num_layers)}
 
         model.eval()
         with torch.no_grad():
             for batch in dataloader:
-                input_ids = batch["input_ids"].to(device)
-                attention_mask = batch["attention_mask"].to(device)
+                input_ids = batch["input_ids"].to(input_device)
+                attention_mask = batch["attention_mask"].to(input_device)
                 semantic_len = batch["semantic_len"].to(device)
                 direction_labels = batch["direction_label"].to(device)
 
@@ -70,10 +92,10 @@ class LayerProbingSelector:
 
                     if semantic_reps:
                         layer_reps[layer_idx]["reps"].append(
-                            torch.stack(semantic_reps)
+                            torch.stack(semantic_reps).detach().float().cpu()
                         )
                         layer_reps[layer_idx]["labels"].append(
-                            torch.tensor(semantic_labels, device=device)
+                            torch.tensor(semantic_labels, dtype=torch.long)
                         )
 
         hook.remove()
@@ -127,10 +149,10 @@ class LayerProbingSelector:
             n = len(reps)
             split = int(n * 0.8)
             indices = torch.randperm(n)
-            train_reps = reps[indices[:split]].to(device)
-            train_labels = labels[indices[:split]].to(device)
-            val_reps = reps[indices[split:]].to(device)
-            val_labels = labels[indices[split:]].to(device)
+            train_reps = reps[indices[:split]].to(device=device, dtype=torch.float32)
+            train_labels = labels[indices[:split]].to(device=device, dtype=torch.long)
+            val_reps = reps[indices[split:]].to(device=device, dtype=torch.float32)
+            val_labels = labels[indices[split:]].to(device=device, dtype=torch.long)
 
             probe = self._build_probe().to(device)
             optimizer = torch.optim.Adam(probe.parameters(), lr=1e-3)

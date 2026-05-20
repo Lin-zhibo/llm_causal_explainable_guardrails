@@ -19,6 +19,7 @@ def compute_similarity_scores(
     """
     if steering_repr.dim() == 2:
         steering_repr = steering_repr.mean(dim=0)
+    steering_repr = steering_repr.to(device=token_reprs.device, dtype=token_reprs.dtype)
     scores = torch.mv(token_reprs, steering_repr)
     return scores
 

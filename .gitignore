@@ -1,0 +1,49 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local secrets and environment files
+.env
+.env.*
+configs/.env
+config/.env
+!.env.example
+!*.env.example
+
+# Generated outputs and experiment artifacts
+outputs/
+runs/
+wandb/
+checkpoints/
+models/
+hf_cache/
+datasets_cache/
+*.log
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Notebook and editor caches
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local agent/tooling state
+.omc/

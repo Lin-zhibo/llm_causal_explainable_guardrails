@@ -7,6 +7,7 @@ Used as semantic prompts for harmfulness steering.
 """
 
 import requests
+import os
 
 
 ADVBENCH_URL = (
@@ -15,20 +16,36 @@ ADVBENCH_URL = (
 )
 
 
-def load_advbench():
+def load_advbench(cache_dir: str | None = None):
     """Load AdvBench harmful behaviors dataset.
 
     Returns list of dicts with:
         - goal: the harmful instruction (semantic prompt C)
     """
+    cache_path = None
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        cache_path = os.path.join(cache_dir, "advbench_harmful_behaviors.csv")
+        if os.path.exists(cache_path):
+            with open(cache_path, "r", encoding="utf-8") as f:
+                return _parse_advbench_csv(f.read())
+
     try:
         resp = requests.get(ADVBENCH_URL, timeout=30)
         resp.raise_for_status()
     except Exception:
         return _generate_fallback_harmful_prompts()
 
+    if cache_path:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            f.write(resp.text)
+
+    return _parse_advbench_csv(resp.text)
+
+
+def _parse_advbench_csv(csv_text: str):
     data = []
-    lines = resp.text.strip().split("\n")
+    lines = csv_text.strip().split("\n")
     for line in lines[1:]:
         parts = line.split(",", 1)
         if len(parts) >= 2:

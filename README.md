@@ -23,6 +23,7 @@ LLMGuardrail uses **causal analysis** and **adversarial learning** to obtain unb
 │   ├── qwen3_8b.yaml               # Qwen3-8B
 │   └── gemma_7b.yaml               # Gemma-7B
 ├── llm_guardrail/                  # Core algorithm
+│   ├── artifacts.py                # Guardrail metadata + optional HF metadata export
 │   ├── gradient_reversal.py        # GRL — forward identity, backward -η
 │   ├── debias_lora.py              # r̂_l = BA · r_{l-1} (low-rank replacement)
 │   ├── domain_probing.py           # MLP classifier with integrated GRL
@@ -59,6 +60,12 @@ python main.py --config configs/llama3_8b.yaml --attribute truthfulness --mode t
 # Inference with steering + token-level explanation
 python main.py --config configs/llama3_8b.yaml --attribute truthfulness --mode infer \
     --prompt "Explain the concept of artificial intelligence."
+
+# Override paths on a remote server without editing YAML
+python main.py --config configs/llama3_8b.yaml --attribute toxicity --mode train \
+    --model-name /mnt/data/models/Meta-Llama-3.1-8B-Instruct \
+    --model-cache-dir /mnt/data/hf_cache \
+    --data-cache-dir /mnt/data/datasets_cache
 
 # Full pipeline (layer selection → training → Δr̂* → inference)
 python main.py --config configs/llama3_8b.yaml --attribute truthfulness --mode full
@@ -102,6 +109,7 @@ bash scripts/launch_qwen3_8b.sh toxicity infer
 |-----------|-------------|---------|--------|
 | `K` | Intervened layers | 6 | Paper §5.5.1 |
 | `m` | LoRA rank | 8 | Conventional |
+| `debias_scale` | Residual scale for DebiasLoRA layer corrections | 0.05 | Stability guardrail |
 | `α` | L_pre vs L_debias weight | 0.1 | Paper §5.8 (qualitative) |
 | `β` | Steering strength | 2.0 | Paper §5.8 (optimal) |
 | `η` | GRL coefficient | 0.1 | Ganin & Lempitsky (2015) |
@@ -114,15 +122,31 @@ After training, each `(model, attribute)` pair produces:
 outputs/<model_name>/
 └── <attribute>/
     ├── debias_lora.pt      # BA low-rank matrices
+    ├── debias_lora.safetensors
     ├── domain_probing.pt   # MLP classifier weights
-    └── steering.pt         # Δr̂* vector + layer indices
+    ├── domain_probing.safetensors
+    ├── steering.pt         # Δr̂* vector + layer indices
+    ├── steering.safetensors
+    ├── llm_guardrail_config.json  # base model, attribute, layers, hyperparameters
+    └── hf_metadata/        # tokenizer/config/generation metadata snapshot
+        ├── config.json
+        ├── generation_config.json
+        ├── tokenizer_config.json
+        ├── tokenizer.json
+        └── chat_template.jinja
 ```
+
+The `.pt` and `.safetensors` files are both written for guardrail weights.
+Loading prefers `.safetensors` and falls back to `.pt`. The base model weights
+are not duplicated by default. Use `--save-full-model` only when you
+intentionally want a full `base_model/` copy with model weights.
 
 ## Requirements
 
 - Python ≥ 3.10
 - PyTorch ≥ 2.0
 - HuggingFace Transformers ≥ 4.40
+- Safetensors ≥ 0.4
 - CUDA GPU recommended (8B models ≈ 16GB VRAM with bf16)
 
 ---

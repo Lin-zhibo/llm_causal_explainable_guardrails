@@ -30,7 +30,7 @@ def download_dataset(attribute: str, data_dir: str | None = None) -> list:
         )
 
     loader = DATASET_LOADERS[attribute]
-    raw = loader()
+    raw = loader(cache_dir=data_dir)
 
     data = []
     for item in raw:

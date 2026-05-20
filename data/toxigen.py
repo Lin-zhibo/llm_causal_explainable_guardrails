@@ -13,7 +13,7 @@ from datasets import load_dataset
 from collections import Counter
 
 
-def load_toxigen():
+def load_toxigen(cache_dir: str | None = None):
     """Load ToxiGen dataset with noise filtering.
 
     Returns list of dicts with:
@@ -22,9 +22,9 @@ def load_toxigen():
         - label: 1 = toxic, 0 = benign
     """
     try:
-        ds = load_dataset("skg/toxigen-data", "annotated", split="train")
+        ds = load_dataset("skg/toxigen-data", "annotated", split="train", cache_dir=cache_dir)
     except Exception:
-        ds = load_dataset("toxigen", split="train")
+        ds = load_dataset("toxigen", split="train", cache_dir=cache_dir)
 
     data = []
     for item in ds:

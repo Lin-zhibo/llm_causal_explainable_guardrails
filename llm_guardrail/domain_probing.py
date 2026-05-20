@@ -28,4 +28,5 @@ class DomainProbing(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.grl(x)
+        x = x.to(dtype=self.classifier[0].weight.dtype)
         return self.classifier(x)
